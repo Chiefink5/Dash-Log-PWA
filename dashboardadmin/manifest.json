@@ -1,0 +1,24 @@
+{
+  "id": "/dashboardadmin/",
+  "name": "Owner Center",
+  "short_name": "Owner Center",
+  "start_url": "/dashboardadmin/",
+  "scope": "/dashboardadmin/",
+  "display": "standalone",
+  "background_color": "#080d0b",
+  "theme_color": "#080d0b",
+  "icons": [
+    {
+      "src": "/icons/owner-center-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/owner-center-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
