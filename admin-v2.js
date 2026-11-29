@@ -3,7 +3,7 @@ import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2
 const supabase=createClient("https://khcniybqzaaklmyrjolg.supabase.co","sb_publishable_xbP_mXXRNTNsCc8qqrGNQg_p6r-FZIa");
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n||0).toLocaleString("en-US",{style:"currency",currency:"USD"});
-const date=d=>d?new Date(d).toLocaleDateString("en-US"):"—";
+const date=d=>d?new Date(d).toLocaleDateString("en-US",{month:"2-digit",day:"2-digit",year:"numeric"}):"—";
 $("year").textContent=new Date().getFullYear();
 let drivers=[],sessions=[],flags=[];let supportView=null;
 
@@ -19,23 +19,23 @@ function render(){
  for(const f of flags){const item=el("article","driver");item.append(el("h3","","Cross-account import detected"),el("div","subtext","Source: "+(f.claimed_source_email||f.claimed_source_id||"Unknown")+" → Importer: "+(drivers.find(p=>p.id===f.importer_id)?.email||f.importer_id)+" · "+f.session_count+" sessions · "+date(f.created_at)));flagList.append(item)}
  $("metricActive").textContent=drivers.filter(access).length;
  const q=$("searchDriver").value.toLowerCase().trim(),filter=$("filterStatus").value;
- const visible=drivers.filter(p=>(!filter||p.access_status===filter)&&((p.email||"")+" "+(p.display_name||"")).toLowerCase().includes(q));
+ const visible=drivers.filter(p=>(!filter||p.access_status===filter)&&((p.email||"")+" "+(p.display_name||"")+" "+p.id).toLowerCase().includes(q));
  $("rosterCount").textContent="/ "+visible.length;
  const list=$("driverList");list.replaceChildren();
  if(!visible.length){list.append(el("div","empty","No matching drivers found."));return}
  for(const p of visible){
   const logs=sessions.filter(s=>s.driver_id===p.id),total=logs.reduce((n,s)=>n+Number(s.profit||0),0),hours=logs.reduce((n,s)=>n+Math.max(0,(Number(s.end_time)-Number(s.start_time))/3600000),0);
-  const card=el("article","driver"),top=el("div","driver-top"),identity=el("div","driver-identity"),avatar=el("div","avatar",(p.display_name||p.email||"?").slice(0,1).toUpperCase()),name=el("div"),title=el("h3","",p.display_name||p.email),subtitle=el("div","subtext",(p.display_name?p.email+" · ":"")+"Joined "+date(p.created_at)+(p.is_owner?" · OWNER":""));
+  const card=el("article","driver"),top=el("div","driver-top"),identity=el("div","driver-identity"),avatar=el("div","avatar",(p.display_name||p.email||"?").slice(0,1).toUpperCase()),name=el("div"),title=el("h3","",p.display_name||p.email||"Unidentified account"),subtitle=el("div","subtext",(p.display_name&&p.email?p.email+" · ":!p.email?"No profile email · ":"")+"Joined "+date(p.created_at)+(p.is_owner?" · OWNER":""));
   name.append(title,subtitle);identity.append(avatar,name);
   const badge=el("span","badge "+p.access_status,p.is_owner?"OWNER":p.access_status);top.append(identity,badge);card.append(top);
   card.classList.add("collapsed-driver");card.setAttribute("tabindex","0");card.setAttribute("role","button");card.setAttribute("aria-expanded","false");card.setAttribute("aria-label","View details for "+(p.email||"driver"));
   const details=el("div","driver-details");details.hidden=true;
-  const toggle=()=>{details.hidden=!details.hidden;card.classList.toggle("expanded-driver",!details.hidden);card.setAttribute("aria-expanded",String(!details.hidden))};
+  const toggle=()=>{details.hidden=!details.hidden;card.classList.toggle("expanded-driver",!details.hidden);card.setAttribute("aria-expanded",String(!details.hidden));hint.textContent=details.hidden?"VIEW DETAILS +":"HIDE DETAILS −"};
   top.addEventListener("click",toggle);card.addEventListener("keydown",e=>{if(e.target===card&&(e.key==="Enter"||e.key===" ")){e.preventDefault();toggle()}});
   const hint=el("span","driver-hint","VIEW DETAILS +");top.append(hint);
   const stats=el("div","driver-stats");
   for(const [label,value] of [["SESSIONS",logs.length],["EARNINGS",fmt(total)],["HOURS",hours.toFixed(1)],["AVG / HOUR",hours?fmt(total/hours):"—"]]){const item=el("div");item.append(el("span","",label),el("strong","",String(value)));stats.append(item)}
-  details.append(stats);
+  details.append(el("div","subtext","Account ID: "+p.id),el("div","subtext","Email: "+(p.email||"Not recorded")),stats);
   const info=el("div","subtext","Trial ends: "+date(p.trial_ends_at)+" · Last active: "+date(p.last_seen_at));info.style.marginTop="13px";details.append(info);
   if(!p.is_owner){
    const actions=el("div","driver-actions");
