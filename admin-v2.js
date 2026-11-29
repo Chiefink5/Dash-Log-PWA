@@ -9,8 +9,18 @@ let drivers=[],sessions=[],flags=[];let supportView=null;
 
 function notice(message,type="good"){$("adminStatus").textContent=message;$("adminStatus").className="notice "+type}
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
+let ownerAuthorized=false;
+function hidePrivate(){ownerAuthorized=false;for(const id of ["metrics","roster"]){$(id).hidden=true}for(const id of ["driverList","flagList","adminTicketList","publicSupportList"]){$(id)?.replaceChildren()}drivers=[];sessions=[];flags=[];}
+function showLogin(message="Sign in with your existing owner account."){
+ hidePrivate();notice(message,"");const form=el("form","owner-login");const email=el("input"),password=el("input"),button=el("button","action","Sign In"),status=el("p","subtext");
+ email.type="email";email.autocomplete="username";email.placeholder="Owner email";email.required=true;email.setAttribute("aria-label","Owner email");
+ password.type="password";password.autocomplete="current-password";password.placeholder="Password";password.required=true;password.setAttribute("aria-label","Password");button.type="submit";status.setAttribute("role","status");
+ form.append(email,password,button,status);$("adminStatus").append(form);
+ form.onsubmit=async e=>{e.preventDefault();button.disabled=true;try{const {error}=await supabase.auth.signInWithPassword({email:email.value.trim(),password:password.value});if(error)throw error;password.value="";await load()}catch(err){status.textContent=err.message||"Sign in failed."}finally{button.disabled=false}};
+}
 function access(p){return p.is_owner||p.access_status==="complimentary"||(p.access_status==="trial"&&Date.parse(p.trial_ends_at)>Date.now())||(p.access_status==="active"&&Date.parse(p.subscription_expires_at)>Date.now())}
 function render(){
+ if(!ownerAuthorized)return;
  $("metricDrivers").textContent=drivers.length;$("metricSessions").textContent=sessions.length;
  $("metricRevenue").textContent="—";
  $("flagCount").textContent="/ "+flags.length;
@@ -52,16 +62,17 @@ function render(){
 async function load(){
  try{
   notice("Verifying owner access…","");
-  const {data:{user},error:authError}=await supabase.auth.getUser();if(authError)throw authError;
-  if(!user){notice("Sign in to Dash Log first, then return to this page.","bad");const link=el("a","","Go to sign in");link.href="/";$("adminStatus").append(" ",link);return}
+  const {data:{user},error:authError}=await supabase.auth.getUser();if(authError&&authError.name!=="AuthSessionMissingError")throw authError;
+  if(!user){showLogin();return}
   const {data:profile,error:profileError}=await supabase.from("driver_profiles").select("is_owner").eq("id",user.id).single();if(profileError)throw profileError;
-  if(!profile?.is_owner){notice("Access denied. Owner permissions required.","bad");return}
+  if(!profile?.is_owner){await supabase.auth.signOut({scope:"local"});showLogin("Access denied. Sign in with an owner account.");return}
+  ownerAuthorized=true;
   const [{data:people,error:pe},{data:logs,error:le}]=await Promise.all([supabase.from("driver_profiles").select("*").order("created_at",{ascending:false}),supabase.from("driver_sessions").select("driver_id,profit,start_time,end_time,orders")]);
   if(pe||le)throw pe||le;drivers=people||[];sessions=logs||[];
   if(!supportView)supportView=initAdminSupport(supabase,$,el,()=>drivers);await supportView.refresh();
   const {data:audits,error:auditError}=await supabase.from("import_audit_events").select("*").eq("account_mismatch",true).order("created_at",{ascending:false}).limit(100);
   if(auditError)throw auditError;flags=audits||[];
-  $("metrics").hidden=false;$("roster").hidden=false;notice("● SYSTEM ONLINE  /  Last refreshed "+new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}));render();
- }catch(e){console.error(e);notice("Dashboard error: "+(e.message||e),"bad")}
+  $("metrics").hidden=false;$("roster").hidden=false;notice("● SYSTEM ONLINE  /  Last refreshed "+new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}));render();const logout=el("button","action","Sign Out");logout.onclick=async()=>{hidePrivate();const {error}=await supabase.auth.signOut({scope:"local"});if(error){notice(error.message,"bad");return}showLogin()};$("adminStatus").append(" ",logout);
+ }catch(e){hidePrivate();console.error(e);showLogin("Dashboard error: "+(e.message||e))}
 }
-$("searchDriver").addEventListener("input",render);$("filterStatus").addEventListener("change",render);$("refresh").addEventListener("click",load);load();setInterval(()=>{if(!document.hidden&&supportView)supportView.refresh().catch(console.warn)},45000);document.addEventListener("visibilitychange",()=>{if(!document.hidden&&supportView)supportView.refresh().catch(console.warn)});
+$("searchDriver").addEventListener("input",render);$("filterStatus").addEventListener("change",render);$("refresh").addEventListener("click",load);load();setInterval(()=>{if(ownerAuthorized&&!document.hidden&&supportView)supportView.refresh().catch(console.warn)},45000);document.addEventListener("visibilitychange",()=>{if(ownerAuthorized&&!document.hidden&&supportView)supportView.refresh().catch(console.warn)});
