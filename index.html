@@ -229,7 +229,7 @@
 </div>
 
 <!-- Modal: Settings -->
-<div id="settingsModal" class="modal hidden" role="dialog" aria-label="Settings">
+<div id="settingsModal" class="modal hidden" role="dialog" aria-label="Settings" aria-modal="true">
   <div class="modal-card">
     <div class="modal-head">
       <div class="modal-title">Settings</div>
@@ -254,13 +254,13 @@
     <div class="divider"></div>
     <div class="field">
       <label>Week start</label>
-      <div class="muted small">Locked to Monday (matches pay cycle logic).</div>
+      <div class="muted small">Choose how your weekly earnings are grouped.</div><select id="weekPreset" aria-label="Pay cycle"><option value="doordash">DoorDash — Monday</option><option value="uber">Uber Eats — Monday</option><option value="custom">Custom</option></select><div id="customWeekField" class="hidden"><label for="customWeekDay">Start of week</label><select id="customWeekDay"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select></div>
     </div>
 
     <div class="divider"></div>
 
-    <div class="field"><label>Data &amp; Account</label><div class="muted small">Back up or restore your sessions.</div></div>
-    <div class="field"><label>Help &amp; Support</label><p class="muted small">Found a bug or need assistance? Send a support ticket and track replies.</p><button id="openSupport" class="btn goldbtn" type="button">Report an Issue / My Tickets</button></div><div class="divider"></div><div class="settings-action-grid">
+    
+    <div class="field"><label>Help &amp; Support</label><p class="muted small">Found a bug or need assistance? Send a support ticket and track replies.</p><button id="openSupport" class="btn goldbtn" type="button">Report an Issue / My Tickets</button></div><div class="divider"></div><div class="field"><label>Data &amp; Account</label><div class="muted small">Back up or restore your sessions.</div></div><div class="settings-action-grid">
       <button id="btnImport" class="btn" type="button">Import Data</button>
       <button id="btnExport" class="btn goldbtn" type="button">Export Data</button>
       <button id="accountLogout" class="btn" type="button">Sign Out</button>
@@ -268,7 +268,7 @@
     <div class="divider"></div>
     <div class="row" style="flex-wrap:wrap;">
       
-      <button id="btnWipeAll" class="btn dangerbtn" type="button">Wipe All Data</button>
+      <button id="btnWipeAll" class="btn dangerbtn" type="button"><span aria-hidden="true">🔒</span> Wipe All Data</button>
     </div>
 
     <div class="muted tiny" style="margin-top:10px;">
