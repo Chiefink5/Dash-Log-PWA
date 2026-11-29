@@ -21,6 +21,8 @@ const $ = (id) => document.getElementById(id);
 /* -------------------- Preferences -------------------- */
 const LS_WEBHOOK = "giglog_webhook_url";
 const LS_DRAFT = "giglog_draft_v1";
+const weekPrefKey=()=> "dashlog_week_cycle_"+(window.__dashlogUserId||"local");
+function weekPref(){try{const p=JSON.parse(localStorage.getItem(weekPrefKey())||"{}");return {preset:["doordash","uber","custom"].includes(p.preset)?p.preset:"doordash",day:Number.isInteger(p.day)&&p.day>=0&&p.day<=6?p.day:1}}catch{return {preset:"doordash",day:1}}}
 
 function setStatus(el, msg) {
   el.textContent = msg;
@@ -78,7 +80,7 @@ function sessionDateLabel(startMs) {
 function weekStartMs(date) {
   const d = new Date(date);
   const day = d.getDay(); // Sun=0, Mon=1...
-  const diff = (day === 0 ? -6 : 1 - day);
+  const p=weekPref(); const diff = -((day-(p.preset==="custom"?p.day:1)+7)%7);
   d.setHours(0,0,0,0);
   d.setDate(d.getDate() + diff);
   return d.getTime();
@@ -597,14 +599,14 @@ async function loadSessions() {
 }
 
 function getWeeksAvailable() {
-  const set = new Set(sessionsAll.map(s => s.week_start));
+  const set = new Set(sessionsAll.map(s => weekStartMs(s.start_time)));
   // Always include current week even if empty
   set.add(weekStartMs(new Date()));
   return Array.from(set).sort((a,b)=>b-a);
 }
 
 function computeWeekTotals(weekStartVal) {
-  const weekSessions = sessionsAll.filter(s => s.week_start === weekStartVal);
+  const weekSessions = sessionsAll.filter(s => weekStartMs(s.start_time) === weekStartVal);
 
   let profitSum = 0;
   let totalMinutesSum = 0;
@@ -710,7 +712,7 @@ function renderSessionsList() {
   sessionsListEl.innerHTML = "";
 
   const weekItems = sessionsAll
-    .filter(s => s.week_start === activeWeekStart)
+    .filter(s => weekStartMs(s.start_time) === activeWeekStart)
     .sort((a,b)=>b.start_time - a.start_time);
 
   if (weekItems.length === 0) {
@@ -1074,6 +1076,9 @@ btnSendWebhookJson.addEventListener("click", async () => {
   });
 
   // Settings modal
+  const preset=$("weekPreset"),custom=$("customWeekDay"),customField=$("customWeekField");const pref=weekPref();preset.value=pref.preset;custom.value=String(pref.day);customField.classList.toggle("hidden",preset.value!=="custom");
+  const saveCycle=()=>{localStorage.setItem(weekPrefKey(),JSON.stringify({preset:preset.value,day:Number(custom.value)}));customField.classList.toggle("hidden",preset.value!=="custom");activeWeekStart=weekStartMs(new Date());$("weekTitle").textContent="This Week";render().catch(console.warn)};preset.onchange=saveCycle;custom.onchange=saveCycle;
+  let scrollYBeforeModal=0;let modalLocked=false;const updateModalLock=()=>{const open=!!document.querySelector(".modal:not(.hidden)");if(open&&!modalLocked){scrollYBeforeModal=window.scrollY;document.body.style.top="-"+scrollYBeforeModal+"px";document.body.classList.add("modal-scroll-lock");modalLocked=true}else if(!open&&modalLocked){document.body.classList.remove("modal-scroll-lock");document.body.style.top="";modalLocked=false;window.scrollTo(0,scrollYBeforeModal)}};const modalObserver=new MutationObserver(updateModalLock);document.querySelectorAll(".modal").forEach(m=>modalObserver.observe(m,{attributes:true,attributeFilter:["class"]}));updateModalLock();
   function openSettings() {
     clearStatus(settingsStatus);
     settingsModal.classList.remove("hidden");
@@ -1090,8 +1095,8 @@ btnSendWebhookJson.addEventListener("click", async () => {
 
 
   btnWipeAll.addEventListener("click", async () => {
-    const ok = confirm("Wipe ALL data on this device? (zones + sessions)");
-    if (!ok) return;
+    const typed=prompt("Danger: erase local zones and sessions? Cloud backups may restore synced data. Type WIPE to continue.");
+    if (typed !== "WIPE") return;
     await wipeAll(db);
     clearDraft();
     await refreshZones();
