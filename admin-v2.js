@@ -29,7 +29,7 @@ function render(){
  for(const f of flags){const item=el("article","driver");item.append(el("h3","","Cross-account import detected"),el("div","subtext","Source: "+(f.claimed_source_email||f.claimed_source_id||"Unknown")+" → Importer: "+(drivers.find(p=>p.id===f.importer_id)?.email||f.importer_id)+" · "+f.session_count+" sessions · "+date(f.created_at)));flagList.append(item)}
  $("metricActive").textContent=drivers.filter(access).length;
  const q=$("searchDriver").value.toLowerCase().trim(),filter=$("filterStatus").value;
- const visible=drivers.filter(p=>(!filter||p.access_status===filter)&&((p.email||"")+" "+(p.display_name||"")+" "+p.id).toLowerCase().includes(q));
+ const visible=drivers.filter(p=>(!filter||(filter==="unidentified"?(!p.is_owner&&!String(p.email||"").trim()&&!String(p.display_name||"").trim()):p.access_status===filter))&&((p.email||"")+" "+(p.display_name||"")+" "+p.id).toLowerCase().includes(q));
  $("rosterCount").textContent="/ "+visible.length;
  const list=$("driverList");list.replaceChildren();
  if(!visible.length){list.append(el("div","empty","No matching drivers found."));return}
